@@ -1573,12 +1573,13 @@ const Evento = {
       String(mesNacimiento).padStart(2, '0') + '-' +
       String(diaNacimiento).padStart(2, '0');
 
-    // Leer la plantilla desde CONFIGURACION, reemplazar variables y
+    // Leer la plantilla desde CONFIGURACION (o Celda F2 como respaldo), reemplazar variables y
     // generar el link de WhatsApp con el texto correctamente codificado.
     const resultado = Utils.construirMensajeWhatsApp(
       'Mensaje de cumpleaños',
       cliente,
-      'Hola {PRIMER_NOMBRE}, ¡feliz cumpleaños! Te deseo un excelente día.'
+      'Hola {PRIMER_NOMBRE}, ¡feliz cumpleaños! Te deseo un excelente día.',
+      'F2'
     );
 
     const mensajePersonalizado = resultado.mensaje;
@@ -1755,34 +1756,37 @@ const Evento = {
     const meses12 =
       Config.obtenerParametro('Seguimiento postventa 3', 12);
 
-    // Actualizar evento de 3 meses
+    // Actualizar evento de 3 meses (Celda G2 en CONFIGURACION)
     this._actualizarOCrearEventoPostventa(
       cliente,
       fechaBase,
       meses3,
       'Seguimiento Postventa 3 Meses',
       'Mensaje seguimiento 3 meses',
-      'Hola {PRIMER_NOMBRE}, ¿cómo estás? Quería saber cómo te ha ido con tu vehículo.'
+      'Hola {PRIMER_NOMBRE}, ¿cómo estás? Quería saber cómo te ha ido con tu vehículo.',
+      'G2'
     );
 
-    // Actualizar evento de 6 meses
+    // Actualizar evento de 6 meses (Celda H2 en CONFIGURACION)
     this._actualizarOCrearEventoPostventa(
       cliente,
       fechaBase,
       meses6,
       'Seguimiento Postventa 6 Meses',
       'Mensaje seguimiento 6 meses',
-      'Hola {PRIMER_NOMBRE}, ¿cómo estás? Ya han pasado varios meses desde que estrenaste tu vehículo.'
+      'Hola {PRIMER_NOMBRE}, ¿cómo estás? Ya han pasado varios meses desde que estrenaste tu vehículo.',
+      'H2'
     );
 
-    // Actualizar evento de 12 meses
+    // Actualizar evento de 12 meses (Celda I2 en CONFIGURACION)
     this._actualizarOCrearEventoPostventa(
       cliente,
       fechaBase,
       meses12,
       'Seguimiento Postventa 12 Meses',
       'Mensaje seguimiento 12 meses',
-      'Hola {PRIMER_NOMBRE}, ¿cómo estás? ¡Ya llevamos un año desde que adquiriste tu vehículo!'
+      'Hola {PRIMER_NOMBRE}, ¿cómo estás? ¡Ya llevamos un año desde que adquiriste tu vehículo!',
+      'I2'
     );
   },
 
@@ -1795,6 +1799,7 @@ const Evento = {
    * @param {string} tipoEvento Nombre del tipo de evento (para EVENTOS).
    * @param {string} nombreParametroMensaje Nombre del parámetro en CONFIGURACION.
    * @param {string} mensajePorDefecto Texto a usar si el parámetro no existe.
+   * @param {string} [celdaRespaldo] Notación A1 de celda en CONFIGURACION (ej: 'G2', 'H2', 'I2').
    */
   _actualizarOCrearEventoPostventa(
     cliente,
@@ -1802,7 +1807,8 @@ const Evento = {
     meses,
     tipoEvento,
     nombreParametroMensaje,
-    mensajePorDefecto
+    mensajePorDefecto,
+    celdaRespaldo
   ) {
 
     if (!meses || meses <= 0) {
@@ -1825,7 +1831,8 @@ const Evento = {
     const resultado = Utils.construirMensajeWhatsApp(
       nombreParametroMensaje,
       cliente,
-      mensajePorDefecto
+      mensajePorDefecto,
+      celdaRespaldo
     );
 
     const comentario =

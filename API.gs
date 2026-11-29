@@ -48,9 +48,24 @@ function apiObtenerClientes(offset, limit) {
 
 function apiBuscarClientes(termino) {
 
-  return Cliente.buscar(
-    termino
-  );
+  try {
+    var resultados = Cliente.buscar(termino);
+    // Asegurar que devolvemos un array plano y serializable con campos esenciales
+    if (!Array.isArray(resultados)) {
+      return [];
+    }
+    return resultados.map(function(c) {
+      return {
+        idCliente: String(c.idCliente || ''),
+        nombreCompleto: String(c.nombreCompleto || c.primerNombre || ''),
+        primerNombre: String(c.primerNombre || ''),
+        celular: String(c.celular || '')
+      };
+    });
+  } catch (error) {
+    console.error('Error en apiBuscarClientes: ' + error.message);
+    throw error;
+  }
 }
 
 
@@ -84,10 +99,16 @@ function apiActualizarCliente(datos) {
 
 function apiCrearEvento(datos, permitirCruce) {
 
-  return Evento.crear(
-    datos,
-    permitirCruce
-  );
+  try {
+    return Evento.crear(
+      datos,
+      permitirCruce
+    );
+  } catch (e) {
+    Logger.log('ERROR en apiCrearEvento: ' + e.message);
+    Logger.log('Stack: ' + e.stack);
+    throw e;
+  }
 }
 
 
@@ -173,17 +194,7 @@ function apiActualizarVenta(datos) {
  */
 
 function apiObtenerPostits(offset, limit) {
-  try {
-    return Postit.obtenerActivos(offset, limit);
-  } catch (e) {
-    Logger.log('ERROR en apiObtenerPostits: ' + e.message);
-    Logger.log('Stack: ' + e.stack);
-    return { error: true, message: e.message, stack: e.stack };
-  }
-}
-
-function apiBuscarPostits(termino) {
-  return Postit.buscar(termino);
+  return Postit.obtenerActivos(offset, limit);
 }
 
 function apiObtenerPostit(idPostit) {
@@ -191,11 +202,11 @@ function apiObtenerPostit(idPostit) {
 }
 
 function apiCrearPostit(datos) {
-  return Postit.crear(datos);
+  return Postit.guardar(datos);
 }
 
 function apiActualizarPostit(datos) {
-  return Postit.actualizar(datos);
+  return Postit.guardar(datos);
 }
 
 function apiArchivarPostit(idPostit) {
@@ -208,4 +219,12 @@ function apiDesarchivarPostit(idPostit) {
 
 function apiEliminarPostit(idPostit) {
   return Postit.eliminar(idPostit);
+}
+
+/**
+ * DIAGNÓSTICO
+ */
+
+function probarConexionCalendario() {
+  CalendarTrabajo.probarConexion();
 }

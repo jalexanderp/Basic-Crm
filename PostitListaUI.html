@@ -68,7 +68,9 @@
       if (this.filtroTexto) {
         const texto = this.filtroTexto.toLowerCase();
         notasFiltradas = this.notas.filter((nota) =>
-          nota.descripcion.toLowerCase().includes(texto)
+          (nota.descripcion && nota.descripcion.toLowerCase().includes(texto)) ||
+          (nota.idCliente && nota.idCliente.toLowerCase().includes(texto)) ||
+          (nota.nombreCliente && nota.nombreCliente.toLowerCase().includes(texto))
         );
       }
 
@@ -94,6 +96,13 @@
           minute: '2-digit'
         });
 
+        const infoCliente = (nota.idCliente || nota.nombreCliente)
+          ? `<div class="postit-cliente-badge" style="display:inline-flex; align-items:center; gap:6px; background:#e8f0fe; color:#1a73e8; border-radius:6px; padding:4px 8px; font-size:12px; margin-bottom:10px; font-weight:500;">
+              <span>👤</span>
+              <span><strong>${this.escapeHtml(nota.idCliente || '')}</strong>${nota.nombreCliente ? ' - ' + this.escapeHtml(nota.nombreCliente) : ''}</span>
+            </div>`
+          : '';
+
         html += `
           <div class="postit-card" data-id="${nota.idPostit}">
             <div class="postit-header">
@@ -115,6 +124,7 @@
                 </button>
               </div>
             </div>
+            ${infoCliente}
             <div class="postit-body">
               <p class="postit-description">${this._renderizarMarkdown(nota.descripcion)}</p>
             </div>
@@ -205,25 +215,114 @@
     },
 
     /**
-     * Archiva una nota.
+     * Muestra el modal integrado para confirmar el archivado de una nota.
      * @param {string} idPostit - ID de la nota.
      */
     archivar(idPostit) {
-      if (!confirm('¿Estás seguro de que quieres archivar esta nota?')) {
-        return;
+      this.mostrarConfirmacionArchivar(idPostit);
+    },
+
+    /**
+     * Muestra el modal de confirmación en pantalla sin alert/confirm del navegador.
+     */
+    mostrarConfirmacionArchivar(idPostit) {
+      let modal = document.getElementById('modal-confirm-archivar-postit');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'modal-confirm-archivar-postit';
+        modal.className = 'modal';
+        modal.innerHTML = `
+          <div class="modal-contenido" style="max-width:420px; text-align:left;">
+            <h3 style="margin-top:0;">Archivar nota</h3>
+            <p style="color:var(--color-text-muted); font-size:15px; line-height:1.5;">
+              ¿Estás seguro de que deseas archivar la nota <strong id="modal-postit-id-label"></strong>?
+            </p>
+            <div id="modal-postit-error" style="color:var(--color-danger); font-size:13px; margin-bottom:12px; display:none;"></div>
+            <div class="modal-acciones">
+              <button
+                type="button"
+                id="btn-cancelar-modal-archivar"
+                class="btn btn-secondary"
+                onclick="PostitListaUI.cerrarModalArchivar()"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                id="btn-confirmar-modal-archivar"
+                class="btn btn-danger"
+              >
+                Sí, archivar
+              </button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
       }
+
+      const label = document.getElementById('modal-postit-id-label');
+      if (label) label.textContent = idPostit;
+
+      const errorDiv = document.getElementById('modal-postit-error');
+      if (errorDiv) {
+        errorDiv.textContent = '';
+        errorDiv.style.display = 'none';
+      }
+
+      const btnConfirmar = document.getElementById('btn-confirmar-modal-archivar');
+      if (btnConfirmar) {
+        btnConfirmar.disabled = false;
+        btnConfirmar.onclick = () => {
+          PostitListaUI._ejecutarArchivado(idPostit);
+        };
+      }
+
+      modal.style.display = 'flex';
+    },
+
+    /**
+     * Cierra el modal de confirmación de archivado.
+     */
+    cerrarModalArchivar() {
+      const modal = document.getElementById('modal-confirm-archivar-postit');
+      if (modal) {
+        modal.style.display = 'none';
+      }
+    },
+
+    /**
+     * Ejecuta la llamada al backend para archivar la nota.
+     */
+    _ejecutarArchivado(idPostit) {
+      const btnConfirmar = document.getElementById('btn-confirmar-modal-archivar');
+      const btnCancelar = document.getElementById('btn-cancelar-modal-archivar');
+      const errorDiv = document.getElementById('modal-postit-error');
+
+      if (btnConfirmar) btnConfirmar.disabled = true;
+      if (btnCancelar) btnCancelar.disabled = true;
 
       google.script.run
         .withSuccessHandler((response) => {
-          if (response.success) {
-            alert(response.mensaje);
-            this.cargar();
+          if (btnConfirmar) btnConfirmar.disabled = false;
+          if (btnCancelar) btnCancelar.disabled = false;
+
+          if (response && response.success) {
+            PostitListaUI.cerrarModalArchivar();
+            PostitListaUI.cargar();
           } else {
-            alert('Error: ' + response.error);
+            if (errorDiv) {
+              errorDiv.textContent = 'Error: ' + ((response && response.error) || 'No se pudo archivar la nota');
+              errorDiv.style.display = 'block';
+            }
           }
         })
         .withFailureHandler((error) => {
-          alert('Error: ' + error);
+          if (btnConfirmar) btnConfirmar.disabled = false;
+          if (btnCancelar) btnCancelar.disabled = false;
+          if (errorDiv) {
+            errorDiv.textContent = 'Error de conexión: ' + (error && error.message ? error.message : error);
+            errorDiv.style.display = 'block';
+          }
         })
         .apiArchivarNota({ idPostit: idPostit });
     },
@@ -250,14 +349,16 @@
       // Escapar HTML primero
       texto = this.escapeHtml(texto);
 
-      // Convertir Markdown básico a HTML
+      // Convertir Markdown básico a HTML (orden: ** y __ antes que _)
       texto = texto
         // Negrita: **texto**
-        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*\*(.*?)\*\*/gs, '<strong>$1</strong>')
+        // Subrayado: __texto__ (antes que _cursiva_ para no interferir)
+        .replace(/__(.*?)__/gs, '<u>$1</u>')
         // Cursiva: _texto_
-        .replace(/_(.*?)_/g, '<em>$1</em>')
-        // Subrayado: __texto__
-        .replace(/__(.*?)__/g, '<u>$1</u>');
+        .replace(/_(.*?)_/gs, '<em>$1</em>')
+        // Saltos de línea
+        .replace(/\n/g, '<br>');
 
       return texto;
     }

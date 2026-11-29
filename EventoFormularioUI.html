@@ -904,11 +904,12 @@
           ? error.message
           : 'No fue posible guardar el evento.';
 
-      // Si es un conflicto de horario, mostramos un aviso con la opción
-      // de crear el evento en paralelo (no un popup, sino un banner con
-      // un botón que se muestra/oculta).
-      if (mensaje.indexOf('CONFLICTO_HORARIO::') === 0) {
-        this._mostrarAvisoConflicto();
+      // Si es un conflicto de horario, detectamos el prefijo (sin importar si Google Apps Script antepone "Exception: " o "Error: ")
+      if (mensaje.indexOf('CONFLICTO_HORARIO::') !== -1) {
+        const detalle = mensaje.substring(
+          mensaje.indexOf('CONFLICTO_HORARIO::') + 'CONFLICTO_HORARIO::'.length
+        ).trim();
+        this._mostrarAvisoConflicto(detalle);
         return;
       }
 
@@ -923,7 +924,7 @@
      * Muestra el aviso de conflicto de horario con el botón para crear
      * el evento de todas maneras.
      */
-    _mostrarAvisoConflicto() {
+    _mostrarAvisoConflicto(detalle) {
 
       const aviso =
         document.getElementById(
@@ -936,16 +937,28 @@
 
       aviso.className = 'mensaje mensaje-error';
       aviso.innerHTML = `
-        <div style="margin-bottom:10px;">
-          Ya existe un evento en la misma fecha/hora, lo creo de todas maneras
+        <div style="margin-bottom:8px; font-weight:600;">
+          ⚠️ ${detalle || 'Ya existe un evento en la misma fecha y hora.'}
         </div>
-        <button
-          type="button"
-          class="btn btn-primary"
-          onclick="EventoFormularioUI.crearDeTodasFormas()"
-        >
-          Si, crealo!
-        </button>
+        <div style="margin-bottom:12px; font-size:0.95em; color:#444;">
+          ¿Deseas agendarlo en Google Calendar en paralelo de todas maneras?
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button
+            type="button"
+            class="btn btn-primary"
+            onclick="EventoFormularioUI.crearDeTodasFormas()"
+          >
+            Sí, crearlo en paralelo
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            onclick="EventoFormularioUI._ocultarAvisoConflicto()"
+          >
+            Modificar horario
+          </button>
+        </div>
       `;
 
       aviso.hidden = false;

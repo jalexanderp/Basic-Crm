@@ -50,6 +50,8 @@
       vista.innerHTML = this._crearFormulario();
 
       NavegacionUI.mostrar('nuevoPostit');
+
+      this._cargarDatalistClientes();
     },
 
     /**
@@ -76,6 +78,8 @@
 
       NavegacionUI.mostrar('nuevoPostit');
 
+      this._cargarDatalistClientes();
+
       this._cargarDatosPostit(postit);
     },
 
@@ -83,6 +87,7 @@
      * Cancela la operación y vuelve a la lista.
      */
     cancelar() {
+      NavegacionUI.mostrar('notas');
       PostitListaUI.cargar();
     },
 
@@ -122,26 +127,78 @@
 
           <form id="formulario-postit" onsubmit="return false;">
 
-            <div class="form-group">
+            <div class="form-group" style="position:relative;">
 
-              <label class="form-label" for="postit-cliente">
+              <label class="form-label" for="postit-cliente-busqueda">
                 Cliente (opcional)
               </label>
 
-              <input
-                type="text"
-                id="postit-cliente"
-                placeholder="Buscar cliente..."
-                list="lista-clientes"
-              />
+              <!-- Casilla de búsqueda con botón Buscar -->
+              <div style="display:flex; gap:8px; align-items:center;">
+                <input
+                  type="text"
+                  id="postit-cliente-busqueda"
+                  placeholder="Escribe parte del nombre, cédula o celular..."
+                  style="flex:1;"
+                  autocomplete="off"
+                  onkeydown="if(event.key === 'Enter'){ event.preventDefault(); PostitFormularioUI.buscarClientes(); }"
+                />
+                <button
+                  type="button"
+                  id="btn-buscar-cliente-postit"
+                  class="btn btn-secondary"
+                  onclick="PostitFormularioUI.buscarClientes()"
+                  style="white-space:nowrap; padding:0 16px; height:44px;"
+                >
+                  🔍 Buscar
+                </button>
+              </div>
 
-              <datalist id="lista-clientes">
-                <option value="ID001 - Cliente Ejemplo 1">
-                <option value="ID002 - Cliente Ejemplo 2">
-                <option value="ID003 - Cliente Ejemplo 3">
-              </datalist>
+              <!-- Indicador de estado de búsqueda -->
+              <div id="postit-busqueda-estado" style="font-size:12px; color:var(--color-text-muted); margin-top:4px; display:none;"></div>
 
-              <input type="hidden" id="postit-cliente-id" />
+              <!-- Dropdown de resultados -->
+              <div
+                id="postit-cliente-dropdown-container"
+                style="margin-top:8px; display:none;"
+              >
+                <label class="form-label" style="font-size:13px; margin-bottom:4px;" for="postit-cliente-select">
+                  Selecciona el cliente encontrado:
+                </label>
+                <select
+                  id="postit-cliente-select"
+                  onchange="PostitFormularioUI._alSeleccionarClienteDesdeSelect(this.value)"
+                  style="width:100%;"
+                >
+                  <option value="">-- Elige un cliente --</option>
+                </select>
+              </div>
+
+              <!-- Casilla bloqueada que muestra el código del cliente seleccionado -->
+              <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+                <div style="flex:1;">
+                  <label class="form-label" style="font-size:12px; margin-bottom:2px;" for="postit-cliente-id">
+                    Código de cliente (asignado):
+                  </label>
+                  <input
+                    type="text"
+                    id="postit-cliente-id"
+                    placeholder="Ningún cliente asignado"
+                    readonly
+                    style="background:#f0f2f5; color:#555; cursor:not-allowed; font-family:monospace; font-weight:600;"
+                  />
+                </div>
+                <button
+                  type="button"
+                  id="btn-limpiar-cliente-postit"
+                  class="btn btn-secondary"
+                  onclick="PostitFormularioUI.limpiarCliente()"
+                  title="Quitar cliente asignado"
+                  style="margin-top:20px; height:44px; padding:0 12px;"
+                >
+                  ✕ Quitar
+                </button>
+              </div>
 
             </div>
 
@@ -154,31 +211,12 @@
 
               <!-- Barra de herramientas de formato -->
               <div class="toolbar" id="toolbar-postit">
-                <button type="button" onclick="PostitFormularioUI._aplicarFormato('negrita')" title="Negrita">
+                <button type="button" onclick="PostitFormularioUI._aplicarFormato('negrita')" title="Negrita (**texto**)">
                   <strong>B</strong>
                 </button>
-                <button type="button" onclick="PostitFormularioUI._aplicarFormato('cursiva')" title="Cursiva">
-                  <em>I</em>
-                </button>
-                <button type="button" onclick="PostitFormularioUI._aplicarFormato('subrayado')" title="Subrayado">
+                <button type="button" onclick="PostitFormularioUI._aplicarFormato('subrayado')" title="Subrayado (__texto__)">
                   <u>S</u>
                 </button>
-                <select onchange="PostitFormularioUI._aplicarFormato('color', this.value)" title="Color de texto">
-                  <option value="">Color</option>
-                  <option value="#000000">Negro</option>
-                  <option value="#c62828">Rojo</option>
-                  <option value="#1e7e34">Verde</option>
-                  <option value="#1976d2">Azul</option>
-                  <option value="#f57c00">Naranja</option>
-                  <option value="#7b1fa2">Morado</option>
-                </select>
-                <select onchange="PostitFormularioUI._aplicarFormato('tamano', this.value)" title="Tamaño de texto">
-                  <option value="">Tamaño</option>
-                  <option value="12px">Pequeño</option>
-                  <option value="14px">Normal</option>
-                  <option value="16px">Grande</option>
-                  <option value="18px">Muy grande</option>
-                </select>
               </div>
 
               <!-- Emoticones -->
@@ -241,8 +279,15 @@
       const clienteId = postit.idCliente || '';
       const descripcion = postit.descripcion || '';
 
-      document.getElementById('postit-cliente-id').value = clienteId;
-      document.getElementById('postit-cliente').value = clienteId;
+      const idInput = document.getElementById('postit-cliente-id');
+      if (idInput) {
+        idInput.value = clienteId;
+      }
+
+      const busquedaInput = document.getElementById('postit-cliente-busqueda');
+      if (busquedaInput && clienteId) {
+        busquedaInput.value = clienteId;
+      }
 
       // Cargar descripción con formato
       const textarea = document.getElementById('postit-descripcion');
@@ -290,16 +335,23 @@
           this.guardando = false;
 
           if (response.success) {
-            alert(response.mensaje || 'Guardado correctamente.');
             this.cancelar();
           } else {
-            alert('Error: ' + (response.error || 'Error desconocido'));
             this.guardando = false;
+            const errorDiv = document.getElementById('error-descripcion');
+            if (errorDiv) {
+              errorDiv.textContent = 'Error: ' + (response.error || 'Error desconocido');
+              errorDiv.hidden = false;
+            }
           }
         })
         .withFailureHandler((error) => {
           this.guardando = false;
-          alert('Error: ' + error);
+          const errorDiv = document.getElementById('error-descripcion');
+          if (errorDiv) {
+            errorDiv.textContent = 'Error al guardar: ' + error;
+            errorDiv.hidden = false;
+          }
         })
         .apiGuardarNota(datos);
     },
@@ -366,6 +418,147 @@
       textarea.value = texto.substring(0, inicio) + emoji + texto.substring(fin);
       textarea.focus();
       textarea.setSelectionRange(inicio + emoji.length, inicio + emoji.length);
+    },
+
+    /**
+     * Realiza la búsqueda de clientes mediante el botón Buscar o Enter.
+     */
+    buscarClientes() {
+      const input = document.getElementById('postit-cliente-busqueda');
+      const termino = input ? input.value.trim() : '';
+      const estado = document.getElementById('postit-busqueda-estado');
+      const contenedorDropdown = document.getElementById('postit-cliente-dropdown-container');
+      const select = document.getElementById('postit-cliente-select');
+      const btnBuscar = document.getElementById('btn-buscar-cliente-postit');
+
+      if (!termino) {
+        if (estado) {
+          estado.textContent = 'Por favor escribe parte del nombre, cédula o celular para buscar.';
+          estado.style.color = 'var(--color-danger)';
+          estado.style.display = 'block';
+        }
+        return;
+      }
+
+      if (estado) {
+        estado.textContent = 'Buscando clientes...';
+        estado.style.color = 'var(--color-text-muted)';
+        estado.style.display = 'block';
+      }
+
+      if (btnBuscar) {
+        btnBuscar.disabled = true;
+      }
+
+      google.script.run
+        .withSuccessHandler((resultado) => {
+          if (btnBuscar) btnBuscar.disabled = false;
+
+          const lista = Array.isArray(resultado) ? resultado
+                        : (resultado && resultado.clientes ? resultado.clientes : []);
+
+          if (!lista.length) {
+            if (estado) {
+              estado.textContent = 'No se encontraron clientes que coincidan con "' + termino + '".';
+              estado.style.color = 'var(--color-danger)';
+              estado.style.display = 'block';
+            }
+            if (contenedorDropdown) contenedorDropdown.style.display = 'none';
+            return;
+          }
+
+          if (select) {
+            select.innerHTML = '<option value="">-- Elige un cliente (' + lista.length + ' encontrados) --</option>';
+            lista.forEach(c => {
+              const opt = document.createElement('option');
+              opt.value = c.idCliente;
+              opt.textContent = `${c.nombreCompleto || c.primerNombre} (${c.idCliente})`;
+              opt.dataset.nombre = c.nombreCompleto || c.primerNombre || '';
+              select.appendChild(opt);
+            });
+          }
+
+          if (contenedorDropdown) {
+            contenedorDropdown.style.display = 'block';
+          }
+
+          if (estado) {
+            estado.textContent = 'Se encontraron ' + lista.length + ' cliente(s). Selecciona uno en el desplegable.';
+            estado.style.color = 'var(--color-success)';
+            estado.style.display = 'block';
+          }
+        })
+        .withFailureHandler((error) => {
+          if (btnBuscar) btnBuscar.disabled = false;
+          if (estado) {
+            estado.textContent = 'Error al buscar clientes: ' + (error && error.message ? error.message : error);
+            estado.style.color = 'var(--color-danger)';
+            estado.style.display = 'block';
+          }
+        })
+        .apiBuscarClientes(termino);
+    },
+
+    /**
+     * Se dispara al seleccionar una opción del desplegable de clientes.
+     */
+    _alSeleccionarClienteDesdeSelect(idCliente) {
+      const idInput = document.getElementById('postit-cliente-id');
+      const select = document.getElementById('postit-cliente-select');
+      const busquedaInput = document.getElementById('postit-cliente-busqueda');
+      const estado = document.getElementById('postit-busqueda-estado');
+
+      if (!idCliente) {
+        if (idInput) idInput.value = '';
+        return;
+      }
+
+      if (idInput) {
+        idInput.value = idCliente;
+      }
+
+      const optSeleccionada = select ? select.options[select.selectedIndex] : null;
+      if (optSeleccionada && busquedaInput) {
+        busquedaInput.value = optSeleccionada.dataset.nombre || optSeleccionada.textContent;
+      }
+
+      if (estado) {
+        estado.textContent = '✓ Cliente asignado correctamente: ' + idCliente;
+        estado.style.color = 'var(--color-success)';
+        estado.style.display = 'block';
+      }
+    },
+
+    /**
+     * Limpia la asignación de cliente de la nota.
+     */
+    limpiarCliente() {
+      const idInput = document.getElementById('postit-cliente-id');
+      const busquedaInput = document.getElementById('postit-cliente-busqueda');
+      const contenedorDropdown = document.getElementById('postit-cliente-dropdown-container');
+      const select = document.getElementById('postit-cliente-select');
+      const estado = document.getElementById('postit-busqueda-estado');
+
+      if (idInput) idInput.value = '';
+      if (busquedaInput) busquedaInput.value = '';
+      if (select) select.innerHTML = '<option value="">-- Elige un cliente --</option>';
+      if (contenedorDropdown) contenedorDropdown.style.display = 'none';
+      if (estado) {
+        estado.textContent = 'Cliente desvinculado.';
+        estado.style.color = 'var(--color-text-muted)';
+        estado.style.display = 'block';
+        setTimeout(() => { if (estado) estado.style.display = 'none'; }, 2500);
+      }
+    },
+
+    _escapeHtml(texto) {
+      const div = document.createElement('div');
+      div.textContent = texto || '';
+      return div.innerHTML;
+    },
+
+    _cargarDatalistClientes() {
+      // Método reservado por compatibilidad
     }
 
   };

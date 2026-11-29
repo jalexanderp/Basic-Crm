@@ -19,13 +19,15 @@ const CONFIG = {
     CLIENTES: 'CLIENTES',
     EVENTOS: 'EVENTOS',
     VENTAS: 'VENTAS',
+    POSTITS: 'POSTITS',
     CONFIGURACION: 'CONFIGURACION'
   },
 
   IDS: {
     CLIENTE: 'CLI-',
     EVENTO: 'EVE-',
-    VENTA: 'VEN-'
+    VENTA: 'VEN-',
+    POSTIT: 'POST-'
   },
 
   CALENDARIO: {
@@ -144,6 +146,27 @@ const Config = {
     }
 
     return s;
+  },
+
+  /**
+   * Lee el valor de una celda específica de la hoja CONFIGURACION (ej: 'F2', 'G2', etc.).
+   *
+   * @param {string} a1Notation Coordenada en notación A1 (ej: 'F2').
+   * @param {*} [valorPorDefecto] Valor retornado si la celda está vacía o no existe.
+   * @returns {*}
+   */
+  obtenerParametroPorCelda(a1Notation, valorPorDefecto) {
+    try {
+      const hoja = Spreadsheet.obtenerHoja(CONFIG.HOJAS.CONFIGURACION);
+      if (!hoja) return valorPorDefecto;
+      const valor = hoja.getRange(a1Notation).getValue();
+      if (valor != null && String(valor).trim() !== '') {
+        return String(valor).trim();
+      }
+    } catch (e) {
+      Logger.log('Error al leer celda ' + a1Notation + ' en CONFIGURACION: ' + e.message);
+    }
+    return valorPorDefecto;
   }
 };
 

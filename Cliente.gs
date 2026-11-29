@@ -215,6 +215,16 @@ const Cliente = {
     const resultados =
       valores.filter(fila => {
 
+        const id =
+          Utils.texto(
+            fila[0]
+          ).toLowerCase();
+
+        const primerNombre =
+          Utils.texto(
+            fila[3]
+          ).toLowerCase();
+
         const nombre =
           Utils.texto(
             fila[4]
@@ -226,6 +236,8 @@ const Cliente = {
           ).toLowerCase();
 
         return (
+          id.includes(textoBuscado) ||
+          primerNombre.includes(textoBuscado) ||
           nombre.includes(textoBuscado) ||
           celular.includes(textoBuscado)
         );

@@ -186,11 +186,12 @@ const Utils = {
 
 
   /**
-   * Construye un enlace de WhatsApp (wa.me / api.whatsapp.com) a partir
+   * Construye un enlace de WhatsApp (api.whatsapp.com / wa.me) a partir
    * de un número de celular y un mensaje ya listo para enviar.
    *
-   * El mensaje se codifica con urlEncode para que caracteres como
-   * espacios, acentos, "ñ", signos "¡" "!" o "?" no rompan la URL.
+   * Garantiza que el número incluya código de país (por defecto 57 para Colombia
+   * si tiene 10 dígitos y empieza por 3) y codifica adecuadamente el texto.
+   * Funciona directamente tanto en WhatsApp Web como en la App de WhatsApp.
    *
    * @param {string} celular Número de teléfono (solo dígitos y/o "+").
    * @param {string} mensaje Mensaje ya con las variables reemplazadas.
@@ -198,15 +199,21 @@ const Utils = {
    */
   generarUrlWhatsApp(celular, mensaje) {
 
-    const numero = this.texto(celular).replace(/[^\d+]/g, '');
+    let numero = this.texto(celular).replace(/[^\d]/g, '');
     const textoMensaje = this.texto(mensaje);
 
     if (!numero || !textoMensaje) {
       return '';
     }
 
+    // Normalización de número: si tiene 10 dígitos y empieza por 3 (número móvil en Colombia),
+    // anteponer prefijo internacional 57 para que WhatsApp Web y la App abran el chat directamente.
+    if (numero.length === 10 && numero.startsWith('3')) {
+      numero = '57' + numero;
+    }
+
     return 'https://api.whatsapp.com/send/?phone=' +
-      this.urlEncode(numero) +
+      numero +
       '&text=' +
       this.urlEncode(textoMensaje) +
       '&type=phone_number&app_absent=0';
@@ -218,21 +225,31 @@ const Utils = {
    * sus variables con los datos del cliente y devuelve tanto el texto
    * final como el enlace de WhatsApp listo para usar.
    *
+   * Admite especificar una celda de respaldo (ej: 'F2', 'G2', 'H2', 'I2')
+   * para garantizar que el texto se lea aun si los encabezados varían.
+   *
    * @param {string} nombreParametro Nombre del parámetro en CONFIGURACION,
    *   por ejemplo "Mensaje de cumpleaños".
    * @param {Object} cliente Objeto cliente con primerNombre, celular, etc.
    * @param {string} [mensajePorDefecto] Texto a usar si el parámetro no existe.
+   * @param {string} [celdaRespaldo] Notación A1 de celda en CONFIGURACION (ej: 'F2', 'G2', 'H2', 'I2').
    * @returns {{ mensaje: string, linkWhatsApp: string }}
    */
-  construirMensajeWhatsApp(nombreParametro, cliente, mensajePorDefecto) {
+  construirMensajeWhatsApp(nombreParametro, cliente, mensajePorDefecto, celdaRespaldo) {
 
     cliente = cliente || {};
 
-    // 1. Leer la plantilla desde la hoja CONFIGURACION.
-    const plantilla = Config.obtenerParametro(
-      nombreParametro,
-      mensajePorDefecto || ''
-    );
+    // 1. Leer la plantilla desde la hoja CONFIGURACION:
+    // Primero por nombre de parámetro, y si no se encuentra o está vacía, por celda de respaldo (F2, G2, H2, I2)
+    let plantilla = Config.obtenerParametro(nombreParametro, '');
+
+    if (!plantilla && celdaRespaldo) {
+      plantilla = Config.obtenerParametroPorCelda(celdaRespaldo, '');
+    }
+
+    if (!plantilla) {
+      plantilla = mensajePorDefecto || '';
+    }
 
     // 2. Reemplazar las variables de la plantilla.
     const mensaje = this.aplicarPlantilla(plantilla, cliente);
