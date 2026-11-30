@@ -222,11 +222,14 @@ const CalendarTrabajo = {
 
     /*
      * Configuramos los recordatorios:
+     * SIEMPRE se debe garantizar notificación por correo electrónico (addEmailReminder)
+     * para no depender únicamente de notificaciones en el dispositivo/navegador.
+     * En Google Calendar, addEmailReminder soporta un mínimo estricto de 5 minutos.
      */
     try {
       if (esCorto) {
-        // NOTIFICACIÓN PUSH EN LA AGENDA:
-        // Se activa en el instante exacto del evento (0 minutos).
+        // EVENTOS CORTOS (Llamadas, citas breves <= 15 min):
+        // 1. Notificación push en la agenda en el instante del evento (0 min con fallback a 1 y 5 min).
         try {
           evento.addPopupReminder(0);
         } catch (errPush0) {
@@ -236,8 +239,16 @@ const CalendarTrabajo = {
             evento.addPopupReminder(5);
           }
         }
+
+        // 2. Notificación por correo electrónico SIEMPRE: 5 minutos antes (mínimo absoluto de Calendar).
+        try {
+          evento.addEmailReminder(5);
+        } catch (eEmailCorto) {
+          console.warn('No se pudo agregar email reminder para evento corto: ' + eEmailCorto.message);
+        }
+
       } else {
-        // EVENTOS GENERALES:
+        // EVENTOS GENERALES / LARGOS (Pruebas de manejo, citas, seguimientos):
         // 1. Notificación push en la agenda
         try {
           evento.addPopupReminder(minutosRecordatorio);
@@ -245,12 +256,21 @@ const CalendarTrabajo = {
           console.warn('No se pudo agregar popup reminder: ' + ePush.message);
         }
 
-        // 2. Notificación por correo electrónico (mínimo 5 minutos en Google Calendar)
+        // 2. Notificación por correo electrónico con anticipación configurada (ej. 24 horas)
         if (minutosRecordatorio >= 5) {
           try {
             evento.addEmailReminder(minutosRecordatorio);
           } catch (eEmail) {
-            console.warn('No se pudo agregar email reminder: ' + eEmail.message);
+            console.warn('No se pudo agregar email reminder anticipado: ' + eEmail.message);
+          }
+        }
+
+        // 3. Notificación por correo electrónico de último aviso: 5 minutos antes del evento
+        if (minutosRecordatorio > 5) {
+          try {
+            evento.addEmailReminder(5);
+          } catch (eEmail5) {
+            console.warn('No se pudo agregar email reminder de 5 min: ' + eEmail5.message);
           }
         }
       }
@@ -331,7 +351,7 @@ const CalendarTrabajo = {
 
     evento.removeAllReminders();
 
-    // Push en la agenda en el instante del evento
+    // 1. Push en la agenda en el instante del evento
     try {
       evento.addPopupReminder(0);
     } catch (e0) {
@@ -340,6 +360,13 @@ const CalendarTrabajo = {
       } catch (e1) {
         evento.addPopupReminder(5);
       }
+    }
+
+    // 2. Notificación por correo electrónico SIEMPRE: 5 minutos antes (mínimo de Google Calendar)
+    try {
+      evento.addEmailReminder(5);
+    } catch (eEmailRapido) {
+      console.warn('No se pudo agregar email reminder en evento rápido: ' + eEmailRapido.message);
     }
 
     return {
