@@ -859,70 +859,62 @@ const CalendarTrabajo = {
 
 
   /**
-   * Genera la descripción del evento
-   * que aparecerá en Google Calendar.
+   * Genera la descripción del evento que aparecerá en Google Calendar.
+   *
+   * Incluye de forma destacada el enlace directo para enviar mensaje de WhatsApp,
+   * permitiendo que tanto en el correo de notificación como en la ventana
+   * emergente del evento se pueda hacer clic directamente para abrir WhatsApp Web o App.
    *
    * @param {Object} datos
    * @returns {string}
    */
   _crearDescripcion(datos) {
 
-    return [
+    const comentarioTexto = String(datos.comentario || '').trim();
 
-      'Cliente: ' +
-        String(
-          datos.nombreCliente ||
-          ''
-        ),
+    // 1. Extraer si el comentario ya contiene un link directo de WhatsApp
+    let linkWhatsApp = '';
+    const matchUrl = comentarioTexto.match(/https?:\/\/(?:api\.whatsapp\.com|wa\.me)\/\S+/i);
+    if (matchUrl) {
+      linkWhatsApp = matchUrl[0];
+    }
 
-      'ID Cliente: ' +
-        String(
-          datos.idCliente ||
-          ''
-        ),
+    // 2. Si no tiene link en el comentario pero tenemos el celular del cliente, generarlo automáticamente
+    if (!linkWhatsApp && datos.celularCliente) {
+      const mensajeWhatsApp = 'Hola ' + String(datos.nombreCliente || '').trim() + ', te saludo respecto a: ' + String(datos.tipoEvento || 'tu seguimiento') + '.';
+      linkWhatsApp = Utils.generarUrlWhatsApp(datos.celularCliente, mensajeWhatsApp);
+    }
 
-      'Tipo de evento: ' +
-        String(
-          datos.tipoEvento ||
-          ''
-        ),
+    const lineas = [];
 
-      '',
+    // ENLACE DIRECTO DESTACADO AL INICIO DE LA DESCRIPCIÓN:
+    // Al estar arriba, es inmediatamente visible y clickeable en emails y alertas emergentes.
+    if (linkWhatsApp) {
+      lineas.push('📲 ENVIAR WHATSAPP:');
+      lineas.push(linkWhatsApp);
+      lineas.push('----------------------------------------');
+      lineas.push('');
+    }
 
-      'Motivo del seguimiento:',
+    lineas.push('Cliente: ' + String(datos.nombreCliente || ''));
+    lineas.push('ID Cliente: ' + String(datos.idCliente || ''));
+    if (datos.celularCliente) {
+      lineas.push('Celular: ' + String(datos.celularCliente));
+    }
+    lineas.push('Tipo de evento: ' + String(datos.tipoEvento || ''));
+    lineas.push('');
+    lineas.push('Motivo del seguimiento:');
+    lineas.push(String(datos.motivoSeguimiento || ''));
+    lineas.push('');
+    lineas.push('Comentario del evento:');
+    lineas.push(comentarioTexto);
+    lineas.push('');
+    lineas.push('Resultado:');
+    lineas.push(String(datos.resultadoEvento || ''));
+    lineas.push('');
+    lineas.push('ID Evento CRM: ' + String(datos.idEvento || ''));
 
-      String(
-        datos.motivoSeguimiento ||
-        ''
-      ),
-
-      '',
-
-      'Comentario del evento:',
-
-      String(
-        datos.comentario ||
-        ''
-      ),
-
-      '',
-
-      'Resultado:',
-
-      String(
-        datos.resultadoEvento ||
-        ''
-      ),
-
-      '',
-
-      'ID Evento CRM: ' +
-        String(
-          datos.idEvento ||
-          ''
-        )
-
-    ].join('\n');
+    return lineas.join('\n');
   },
 
   /**
