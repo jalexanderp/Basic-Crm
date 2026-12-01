@@ -181,7 +181,12 @@ const Utils = {
    * @returns {string} Texto codificado para URL.
    */
   urlEncode(valor) {
-    return encodeURIComponent(this.texto(valor));
+    // Codificación RFC 3986: además de encodeURIComponent, codifica ! ' ( ) *
+    // para que Google Calendar y Gmail nunca corten el enlace clickeable
+    // cuando el mensaje incluye signos de exclamación (ej: "¡Hola!") o paréntesis.
+    return encodeURIComponent(this.texto(valor)).replace(/[!'()*]/g, function(c) {
+      return '%' + c.charCodeAt(0).toString(16).toUpperCase();
+    });
   },
 
 

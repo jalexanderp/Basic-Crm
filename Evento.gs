@@ -131,7 +131,6 @@ const Evento = {
           idEvento: idEvento,
           idCliente: cliente.idCliente,
           nombreCliente: cliente.nombreCompleto,
-          celularCliente: cliente.celular,
           tipoEvento: datos.tipoEvento,
           comentario: datos.comentario,
           resultadoEvento: datos.resultadoEvento,
@@ -303,7 +302,6 @@ const Evento = {
           idEvento: idEvento,
           idCliente: cliente.idCliente,
           nombreCliente: cliente.nombreCompleto,
-          celularCliente: cliente.celular,
           tipoEvento: datos.tipoEvento,
           comentario: datos.comentario,
           resultadoEvento: datos.resultadoEvento,
@@ -1586,11 +1584,14 @@ const Evento = {
 
     const mensajePersonalizado = resultado.mensaje;
     const linkWhatsApp = resultado.linkWhatsApp;
+    const comentarioCumple = linkWhatsApp
+      ? mensajePersonalizado + '\n\nEnviar por WhatsApp: ' + linkWhatsApp
+      : mensajePersonalizado;
 
     const datos = {
       idCliente: cliente.idCliente,
       tipoEvento: 'Cumpleaños',
-      comentario: mensajePersonalizado + '\n\nEnviar por WhatsApp: ' + linkWhatsApp,
+      comentario: comentarioCumple,
       requiereSeguimiento: 'Sí',
       resultadoEvento: 'Pendiente',
       fechaEvento: fechaEventoTexto,
@@ -1837,8 +1838,9 @@ const Evento = {
       celdaRespaldo
     );
 
-    const comentario =
-      resultado.mensaje + '\n\nEnviar por WhatsApp: ' + resultado.linkWhatsApp;
+    const comentario = resultado.linkWhatsApp
+      ? resultado.mensaje + '\n\nEnviar por WhatsApp: ' + resultado.linkWhatsApp
+      : resultado.mensaje;
 
     // Verificar si ya existe un evento de este tipo para el cliente.
     const eventos =
