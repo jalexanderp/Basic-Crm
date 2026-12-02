@@ -72,6 +72,15 @@
           Notas
         </button>
 
+        <button
+          type="button"
+          id="nav-ayuda"
+          class="nav-tab"
+          onclick="AppUI.irAAyuda()"
+        >
+          ? Ayuda
+        </button>
+
       </nav>
 
     </header>
@@ -323,6 +332,17 @@
       >
       </section>
 
+
+      <!-- ======================================================
+           VISTA: AYUDA (MANUAL DE USUARIO)
+           ====================================================== -->
+
+      <section
+        id="vista-ayuda"
+        hidden
+      >
+      </section>
+
     </main>
 
   </div>
@@ -357,6 +377,8 @@
   <?!= include('PostitListaUI'); ?>
 
   <?!= include('PostitFormularioUI'); ?>
+
+  <?!= include('AyudaUI'); ?>
 
 
 </body>

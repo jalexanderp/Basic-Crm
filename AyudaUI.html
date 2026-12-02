@@ -1,0 +1,547 @@
+<!--
+  ARCHIVO: AyudaUI.html
+
+  Manual de usuario visual integrado dentro del CRM.
+
+  Responsabilidad:
+  - Mostrar la guía práctica paso a paso en pantalla.
+  - Permitir filtrar/navegar rápidamente por cada tema.
+  - Mostrar ejemplos visuales con lenguaje cotidiano.
+
+  No debe contener:
+  - acceso directo a Google Sheets.
+  - lógica de negocio.
+  - lógica de clientes, eventos, ventas o notas.
+  - CSS global (vive en CSS.html).
+-->
+
+<script>
+
+  const AyudaUI = {
+
+    seccionActiva: 'todas',
+
+    secciones: [
+      { id: 'todas', etiqueta: 'Ver todo' },
+      { id: 'inicio', etiqueta: '1. Inicio' },
+      { id: 'clientes', etiqueta: '2. Clientes' },
+      { id: 'eventos', etiqueta: '3. Eventos' },
+      { id: 'ventas', etiqueta: '4. Ventas' },
+      { id: 'whatsapp', etiqueta: '5. WhatsApp' },
+      { id: 'notas', etiqueta: '6. Notas' },
+      { id: 'faq', etiqueta: '7. Dudas' }
+    ],
+
+
+    /**
+     * Renderiza y muestra la vista de Ayuda.
+     */
+    mostrar() {
+
+      const vista = NavegacionUI.obtenerElemento('ayuda');
+
+      if (!vista) {
+        return;
+      }
+
+      this.seccionActiva = 'todas';
+      vista.innerHTML = this._construirHtml();
+      this._aplicarFiltro('todas');
+    },
+
+
+    /**
+     * Filtra la sección visible del manual.
+     *
+     * @param {string} idSeccion
+     */
+    seleccionarSeccion(idSeccion) {
+
+      this.seccionActiva = idSeccion || 'todas';
+      this._aplicarFiltro(this.seccionActiva);
+    },
+
+
+    /**
+     * Muestra u oculta las tarjetas del manual según la pestaña elegida.
+     *
+     * @param {string} idSeccion
+     */
+    _aplicarFiltro(idSeccion) {
+
+      const botones = document.querySelectorAll('#ayuda-filtros .ayuda-pill');
+      botones.forEach(btn => {
+        btn.classList.toggle(
+          'ayuda-pill-activa',
+          btn.getAttribute('data-seccion') === idSeccion
+        );
+      });
+
+      const tarjetas = document.querySelectorAll('#ayuda-contenido .ayuda-seccion');
+      tarjetas.forEach(card => {
+        const id = card.getAttribute('data-seccion');
+        card.hidden = (idSeccion !== 'todas' && id !== idSeccion);
+      });
+    },
+
+
+    /**
+     * Genera el HTML completo del manual visual.
+     *
+     * @returns {string}
+     */
+    _construirHtml() {
+
+      const filtrosHtml = this.secciones
+        .map(sec => `
+          <button
+            type="button"
+            class="ayuda-pill ${sec.id === 'todas' ? 'ayuda-pill-activa' : ''}"
+            data-seccion="${sec.id}"
+            onclick="AyudaUI.seleccionarSeccion('${sec.id}')"
+          >
+            ${sec.etiqueta}
+          </button>
+        `)
+        .join('');
+
+      return `
+        <div class="ayuda-wrap">
+
+          <!-- BANNER PRINCIPAL -->
+          <div class="ayuda-hero">
+            <span class="ayuda-hero-tag">GUÍA PRÁCTICA PASO A PASO</span>
+            <h2>Manual de Usuario — CRM</h2>
+            <p>
+              Todo lo que necesitas saber para organizar tus clientes, agendar citas,
+              registrar ventas, enviar saludos por WhatsApp y llevar tus notas del día a día,
+              explicado con ejemplos sencillos.
+            </p>
+          </div>
+
+          <!-- FILTRO RÁPIDO POR TEMA -->
+          <div class="ayuda-filtros-card card">
+            <div class="ayuda-filtros-label">Elige un tema para ir directo:</div>
+            <div id="ayuda-filtros" class="ayuda-filtros">
+              ${filtrosHtml}
+            </div>
+          </div>
+
+          <!-- CONTENIDO DE LAS 7 SECCIONES -->
+          <div id="ayuda-contenido">
+
+            <!-- ==================================================
+                 SECCIÓN 1: PRIMER VISTAZO
+                 ================================================== -->
+            <article class="card ayuda-seccion" data-seccion="inicio">
+              <h3 class="ayuda-titulo">
+                <span class="ayuda-num">1</span>
+                Primer vistazo: ¿para qué sirve el CRM?
+              </h3>
+
+              <p>
+                Esta aplicación es tu libreta inteligente de ventas. Te ayuda a no olvidar ningún cliente,
+                recordar cuándo llamar o hacer una prueba de manejo, llevar el control de tus ventas y tener
+                a la mano mensajes listos para felicitar o saludar a tus compradores por WhatsApp.
+              </p>
+
+              <p>En la parte superior siempre verás el menú principal con sus secciones:</p>
+
+              <div class="ayuda-menu-demo">
+                <span class="ayuda-menu-brand">CRM</span>
+                <div class="ayuda-menu-tabs">
+                  <span class="ayuda-menu-tab ayuda-menu-tab-activo">Clientes</span>
+                  <span class="ayuda-menu-tab">Ventas</span>
+                  <span class="ayuda-menu-tab">Notas</span>
+                  <span class="ayuda-menu-tab">? Ayuda</span>
+                </div>
+              </div>
+
+              <div class="ayuda-grid-3">
+                <div class="ayuda-mini-card">
+                  <div class="ayuda-mini-titulo">Clientes</div>
+                  <p>Tu directorio de personas interesadas y compradores. Desde aquí ves sus datos, llamas, escribes por WhatsApp y agendas citas.</p>
+                </div>
+                <div class="ayuda-mini-card">
+                  <div class="ayuda-mini-titulo">Ventas</div>
+                  <p>El historial de vehículos vendidos, su factura, financiación y retoma. Al guardar una venta se programan los saludos postventa.</p>
+                </div>
+                <div class="ayuda-mini-card">
+                  <div class="ayuda-mini-titulo">Notas</div>
+                  <p>Tarjetas tipo post-it para apuntar pendientes rápidos del día (documentos, llamadas cortas o recordatorios) con o sin cliente.</p>
+                </div>
+              </div>
+
+              <h4 class="ayuda-subtitulo">¿Qué significan los colores junto al nombre del cliente?</h4>
+              <p>El CRM calcula solo el estado de cada persona según lo que vayas registrando, sin que tengas que cambiarlo a mano:</p>
+              <ul class="ayuda-lista">
+                <li><span class="badge badge-amarillo">Seguimiento</span> Persona interesada con la que sigues conversando o negociando.</li>
+                <li><span class="badge badge-verde">Cliente</span> Persona a la que ya le registraste al menos una venta.</li>
+                <li><span class="badge badge-rojo">Perdido</span> Persona que te indicó que desistió del negocio (al marcar <em>"Desiste del negocio"</em> en un evento).</li>
+              </ul>
+            </article>
+
+            <!-- ==================================================
+                 SECCIÓN 2: CLIENTES
+                 ================================================== -->
+            <article class="card ayuda-seccion" data-seccion="clientes">
+              <h3 class="ayuda-titulo">
+                <span class="ayuda-num">2</span>
+                Clientes: crear, buscar y contactar
+              </h3>
+
+              <p>
+                Todo comienza en la pestaña <strong>Clientes</strong>. Al entrar verás las tarjetas de tus clientes
+                más recientes (de 5 en 5). Si tienes más, al final aparece el botón
+                <span class="ayuda-btn-sec">Ver más</span> para seguir bajando.
+              </p>
+
+              <h4 class="ayuda-subtitulo">A. Cómo registrar un cliente nuevo</h4>
+              <ol class="ayuda-lista">
+                <li>Pulsa el botón azul <span class="ayuda-btn">＋ Nuevo</span> arriba a la derecha.</li>
+                <li>Llena los <strong>4 datos obligatorios</strong> (tienen asterisco rojo <span style="color:#c62828;font-weight:700;">*</span>):
+                  <ul>
+                    <li><strong>Primer nombre:</strong> como lo saludas (por ejemplo: <em>Carlos</em>). Se usa para personalizar los mensajes de WhatsApp.</li>
+                    <li><strong>Nombre completo:</strong> nombre y apellidos (por ejemplo: <em>Carlos Mendoza</em>).</li>
+                    <li><strong>Celular:</strong> su número de teléfono (por ejemplo: <em>3001234567</em>).</li>
+                    <li><strong>Vehículo de mayor interés:</strong> el carro que busca (por ejemplo: <em>Nissan Kicks Advance</em>).</li>
+                  </ul>
+                </li>
+                <li>Si tienes más información, completa los campos opcionales: correo, segundo vehículo de interés, vehículos para retoma, <strong>fecha de nacimiento</strong> e información adicional.</li>
+                <li>Pulsa <span class="ayuda-btn">Guardar cliente</span>.</li>
+              </ol>
+
+              <div class="ayuda-caja ayuda-caja-verde">
+                <div class="ayuda-caja-titulo">¿Qué hace el CRM automáticamente al guardar un cliente?</div>
+                <ul>
+                  <li>Le asigna un <strong>código único</strong> (por ejemplo, <em>CLI-000015</em>).</li>
+                  <li>Programa en tu calendario un recordatorio de <strong>Seguimiento Inicial</strong> para volver a contactarlo días después.</li>
+                  <li>Si anotaste su <strong>fecha de nacimiento</strong>, agenda su recordatorio de <strong>Cumpleaños</strong> con un enlace listo para felicitarlo por WhatsApp.</li>
+                </ul>
+              </div>
+
+              <div class="ayuda-caja ayuda-caja-azul">
+                <div class="ayuda-caja-titulo">Ejemplo práctico: registrar a Carlos Mendoza</div>
+                <p>
+                  Llega Carlos a la vitrina preguntando por una Kicks y deja su número. Entras a
+                  <strong>Clientes</strong> → <span class="ayuda-btn">＋ Nuevo</span> y escribes:<br>
+                  • <strong>Primer nombre:</strong> Carlos &nbsp;|&nbsp; <strong>Nombre completo:</strong> Carlos Mendoza &nbsp;|&nbsp; <strong>Celular:</strong> 3001234567<br>
+                  • <strong>Vehículo de mayor interés:</strong> Nissan Kicks &nbsp;|&nbsp; <strong>Retoma:</strong> Chevrolet Spark 2019 &nbsp;|&nbsp; <strong>Cumpleaños:</strong> 15/08/1988<br>
+                  Al pulsar <span class="ayuda-btn">Guardar cliente</span>, Carlos aparece de primero en tu lista con etiqueta <span class="badge badge-amarillo">Seguimiento</span>.
+                </p>
+              </div>
+
+              <h4 class="ayuda-subtitulo">B. Cómo buscar y abrir la ficha de un cliente</h4>
+              <ul class="ayuda-lista">
+                <li><strong>Buscar:</strong> escribe el nombre o el celular en la casilla <strong>Buscar</strong>. La app busca en toda tu lista de clientes al instante.</li>
+                <li><strong>Abrir su ficha:</strong> haz clic sobre la tarjeta del cliente. Dentro de la <strong>Ficha del cliente</strong> puedes:
+                  <ul>
+                    <li>Contactarlo en un toque con <span class="ayuda-btn">Llamar</span>, <span class="ayuda-btn">WhatsApp</span> o <span class="ayuda-btn-sec">Correo</span>.</li>
+                    <li>Corregir o agregar datos con el botón <span class="ayuda-btn-sec">Editar</span> (si agregas la fecha de nacimiento después, el cumpleaños se agenda automáticamente).</li>
+                    <li>Ver su historial de <strong>Ventas</strong> y su <strong>Historial</strong> de eventos, o registrar uno nuevo.</li>
+                  </ul>
+                </li>
+              </ul>
+            </article>
+
+            <!-- ==================================================
+                 SECCIÓN 3: EVENTOS Y CITAS
+                 ================================================== -->
+            <article class="card ayuda-seccion" data-seccion="eventos">
+              <h3 class="ayuda-titulo">
+                <span class="ayuda-num">3</span>
+                Eventos y citas en tu calendario
+              </h3>
+
+              <p>
+                Cada vez que hablas con un cliente, haces una prueba de manejo o agendas una cita futura,
+                lo registras como un <strong>Evento</strong>. Así nunca pierdes el hilo de la conversación.
+              </p>
+
+              <h4 class="ayuda-subtitulo">Cómo registrar un evento paso a paso</h4>
+              <ol class="ayuda-lista">
+                <li>Abre la ficha del cliente, baja hasta <strong>Historial</strong> y pulsa <span class="ayuda-btn">＋ Registrar evento</span>.</li>
+                <li>Elige el <strong>Tipo de evento</strong>: <em>Llamada</em>, <em>Prueba de manejo</em>, <em>Peritaje</em> u <em>Otro</em>.</li>
+                <li>Escribe en <strong>Comentario</strong> un resumen corto de lo que hablaron o acordaron.</li>
+                <li>Selecciona el <strong>Resultado del evento</strong>:
+                  <ul>
+                    <li><strong>Continúa negociando:</strong> el proceso sigue abierto.</li>
+                    <li><strong>Cierre de venta:</strong> el cliente decidió comprar.</li>
+                    <li><strong>Desiste del negocio:</strong> el cliente ya no comprará (su etiqueta pasa a <span class="badge badge-rojo">Perdido</span>).</li>
+                  </ul>
+                </li>
+                <li>Responde <strong>¿Requiere seguimiento?</strong>:
+                  <ul>
+                    <li><strong>No:</strong> solo deja constancia en el historial (no crea cita en el calendario).</li>
+                    <li><strong>Sí:</strong> agenda la próxima llamada o cita indicando <strong>Fecha</strong>, <strong>Hora</strong>, <strong>Duración (minutos)</strong> y <strong>Motivo</strong>.</li>
+                  </ul>
+                </li>
+                <li>Pulsa <span class="ayuda-btn">Guardar evento</span>.</li>
+              </ol>
+
+              <div class="ayuda-caja ayuda-caja-verde">
+                <div class="ayuda-caja-titulo">Recordatorios automáticos en tu calendario y tu correo</div>
+                <p>Al marcar <strong>¿Requiere seguimiento? = Sí</strong>, la cita se guarda sola en tu Google Calendar y <strong>siempre te envía un aviso a tu correo</strong> para que no dependas solo de las notificaciones del celular:</p>
+                <ul>
+                  <li><strong>Eventos cortos (Llamada o citas de 15 minutos o menos):</strong> aviso en el calendario a la hora exacta y correo 5 minutos antes.</li>
+                  <li><strong>Eventos largos (como Prueba de manejo o Peritaje):</strong> recordatorio anticipado (por ejemplo, el día anterior) y un segundo correo 5 minutos antes de iniciar.</li>
+                </ul>
+              </div>
+
+              <div class="ayuda-caja ayuda-caja-ambar">
+                <div class="ayuda-caja-titulo">¿Qué pasa si ya tenías otra cita a esa misma hora?</div>
+                <p>Si intentas agendar un evento en un horario donde ya hay otro compromiso, la aplicación te mostrará un aviso indicando con qué cita se cruza y te dará dos opciones:</p>
+                <ul>
+                  <li><span class="ayuda-btn">Sí, crearlo en paralelo</span> para agendar ambos eventos al mismo tiempo (útil si quieres hacer una llamada corta de 15 min durante otro bloque).</li>
+                  <li><span class="ayuda-btn-sec">Modificar horario</span> para cambiar la fecha o la hora antes de guardar.</li>
+                </ul>
+              </div>
+
+              <div class="ayuda-caja ayuda-caja-azul">
+                <div class="ayuda-caja-titulo">Ejemplo práctico: agendar una prueba de manejo con Carlos</div>
+                <p>
+                  Llamas a Carlos y acuerdan una prueba de manejo para el viernes a las 10:00 a. m. En su ficha entras a <span class="ayuda-btn">＋ Registrar evento</span>:<br>
+                  • <strong>Tipo:</strong> Prueba de manejo &nbsp;|&nbsp; <strong>Comentario:</strong> Quiere probar la Kicks automática con su esposa.<br>
+                  • <strong>Resultado:</strong> Continúa negociando &nbsp;|&nbsp; <strong>¿Requiere seguimiento?:</strong> Sí<br>
+                  • <strong>Fecha:</strong> Viernes &nbsp;|&nbsp; <strong>Hora:</strong> 10:00 &nbsp;|&nbsp; <strong>Duración:</strong> 60 minutos &nbsp;|&nbsp; <strong>Motivo:</strong> Prueba de manejo en vitrina.<br>
+                  Al guardar, la cita aparece en tu calendario, en el historial de Carlos y también como <strong>próximo evento</strong> en su tarjeta de la lista de clientes.
+                </p>
+              </div>
+
+              <p><strong>¿Necesitas cambiar algo después?</strong> En el historial del cliente, cada evento tiene un botón <span class="ayuda-btn-sec">Editar</span> para actualizar el comentario, la fecha o el resultado.</p>
+            </article>
+
+            <!-- ==================================================
+                 SECCIÓN 4: VENTAS Y POSTVENTA
+                 ================================================== -->
+            <article class="card ayuda-seccion" data-seccion="ventas">
+              <h3 class="ayuda-titulo">
+                <span class="ayuda-num">4</span>
+                Ventas y seguimiento postventa
+              </h3>
+
+              <p>Cuando concretas un negocio, registras la venta para llevar el control financiero y activar el acompañamiento postventa automático.</p>
+
+              <h4 class="ayuda-subtitulo">Cómo registrar una venta</h4>
+              <ul class="ayuda-lista">
+                <li><strong>Camino más fácil (recomendado):</strong> entra a la <strong>Ficha del cliente</strong> y pulsa <span class="ayuda-btn">＋ Registrar venta</span>. El código del cliente se llena automáticamente.</li>
+                <li><strong>Desde el menú superior:</strong> entra a la pestaña <strong>Ventas</strong> → <span class="ayuda-btn">＋ Nueva</span> y escribe el código del cliente (por ejemplo: <em>CLI-000015</em>).</li>
+              </ul>
+
+              <div class="ayuda-tabla-wrap">
+                <table class="ayuda-tabla">
+                  <thead>
+                    <tr>
+                      <th>Sección</th>
+                      <th>Qué anotar</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Datos principales</strong></td>
+                      <td><strong>Código del cliente *</strong>, <strong>Fecha de venta *</strong>, número de <strong>Factura</strong>, <strong>Vehículo vendido</strong>, <strong>Valor del vehículo</strong> y <strong>Comentarios</strong>.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Financiación</strong> (opcional)</td>
+                      <td><strong>Valor financiado</strong> y <strong>Entidad financiera</strong> (por ejemplo: Banco de Bogotá, Finandina).</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Retoma</strong> (opcional)</td>
+                      <td><strong>Vehículo recibido en retoma</strong> y <strong>Valor de la retoma</strong>.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="ayuda-caja ayuda-caja-verde">
+                <div class="ayuda-caja-titulo">¿Qué pasa automáticamente cuando guardas una venta?</div>
+                <ol>
+                  <li>La etiqueta del comprador cambia sola de <span class="badge badge-amarillo">Seguimiento</span> a <span class="badge badge-verde">Cliente</span>.</li>
+                  <li>Se crean automáticamente <strong>3 recordatorios de seguimiento postventa</strong> en tu calendario (a los <strong>3 meses</strong>, <strong>6 meses</strong> y <strong>12 meses</strong> desde la fecha de venta), cada uno con su mensaje personalizado y enlace de WhatsApp.</li>
+                </ol>
+              </div>
+
+              <div class="ayuda-caja ayuda-caja-azul">
+                <div class="ayuda-caja-titulo">Ejemplo práctico: registrar la venta de Carlos Mendoza</div>
+                <p>
+                  Carlos compró su Nissan Kicks. Entras a su ficha → <span class="ayuda-btn">＋ Registrar venta</span> y llenas:<br>
+                  • <strong>Fecha de venta:</strong> hoy &nbsp;|&nbsp; <strong>Factura:</strong> FV-2048 &nbsp;|&nbsp; <strong>Vehículo vendido:</strong> Nissan Kicks Advance<br>
+                  • <strong>Valor del vehículo:</strong> $ 115.000.000 &nbsp;|&nbsp; <strong>Financiado:</strong> $ 70.000.000 (Finandina) &nbsp;|&nbsp; <strong>Retoma:</strong> Spark 2019 ($ 32.000.000)<br>
+                  Al pulsar <span class="ayuda-btn">Guardar venta</span>, Carlos queda marcado en verde como <span class="badge badge-verde">Cliente</span> y quedan agendados sus saludos de 3, 6 y 12 meses.
+                </p>
+              </div>
+
+              <p>En la pestaña <strong>Ventas</strong> puedes buscar cualquier negocio escribiendo el <strong>nombre del cliente, factura o vehículo</strong>, y usar el botón <span class="ayuda-btn-sec">Editar</span> para corregir datos cuando lo necesites.</p>
+            </article>
+
+            <!-- ==================================================
+                 SECCIÓN 5: MENSAJES AUTOMÁTICOS WHATSAPP
+                 ================================================== -->
+            <article class="card ayuda-seccion" data-seccion="whatsapp">
+              <h3 class="ayuda-titulo">
+                <span class="ayuda-num">5</span>
+                Mensajes automáticos por WhatsApp
+              </h3>
+
+              <p>Para que mantengas una relación cercana con tus clientes sin tener que recordar fechas de memoria, el CRM prepara por ti 4 mensajes especiales:</p>
+
+              <div class="ayuda-tabla-wrap">
+                <table class="ayuda-tabla">
+                  <thead>
+                    <tr>
+                      <th>Momento</th>
+                      <th>Cuándo se programa</th>
+                      <th>Para qué sirve</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Cumpleaños</strong></td>
+                      <td>Al guardar la fecha de nacimiento del cliente</td>
+                      <td>Enviar un saludo personal en su día especial.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Postventa 3 meses</strong></td>
+                      <td>Al registrar una venta (+3 meses)</td>
+                      <td>Preguntar cómo se ha sentido con el carro y recordar la primera revisión.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Postventa 6 meses</strong></td>
+                      <td>Al registrar una venta (+6 meses)</td>
+                      <td>Hacer seguimiento de medio año y ofrecer apoyo con el mantenimiento.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Postventa 12 meses</strong></td>
+                      <td>Al registrar una venta (+12 meses)</td>
+                      <td>Felicitar por el primer año con el vehículo y mantener la fidelidad.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <h4 class="ayuda-subtitulo">¿Cómo envías el mensaje cuando llega el día?</h4>
+              <ol class="ayuda-lista">
+                <li>Recibirás un <strong>correo de recordatorio</strong> de tu calendario (y también verás el evento en tu agenda y en el historial del cliente).</li>
+                <li>Dentro del texto del evento verás el mensaje ya personalizado con el nombre del cliente y un enlace directo de WhatsApp (o el botón verde <span class="ayuda-btn-wa">Enviar por WhatsApp</span> dentro de la ficha del cliente).</li>
+                <li>Haz clic en ese enlace: se abrirá <strong>WhatsApp</strong> (en tu celular o computador) con el chat del cliente y el mensaje ya escrito.</li>
+                <li>Solo revisa el texto si quieres agregar algo y presiona <strong>Enviar</strong>.</li>
+              </ol>
+
+              <div class="ayuda-caja ayuda-caja-ambar">
+                <div class="ayuda-caja-titulo">Recuerda</div>
+                <p>El CRM nunca envía mensajes a escondidas sin tu permiso. Siempre te deja el mensaje listo y eres tú quien hace clic y decide enviarlo.</p>
+              </div>
+            </article>
+
+            <!-- ==================================================
+                 SECCIÓN 6: NOTAS (POST-ITS)
+                 ================================================== -->
+            <article class="card ayuda-seccion" data-seccion="notas">
+              <h3 class="ayuda-titulo">
+                <span class="ayuda-num">6</span>
+                Notas (Post-its): tus pendientes rápidos
+              </h3>
+
+              <p>
+                La pestaña <strong>Notas</strong> funciona como un tablero de papelitos amarillos para apuntar cosas
+                rápidas que no quieres olvidar durante el día (como pedir una copia de cédula, revisar un trámite de
+                matrícula o confirmar un crédito).
+              </p>
+
+              <h4 class="ayuda-subtitulo">A. Crear una nota nueva</h4>
+              <ol class="ayuda-lista">
+                <li>Ve a la pestaña <strong>Notas</strong> y haz clic en <span class="ayuda-btn">Nueva Nota</span>.</li>
+                <li><strong>Asociar un cliente (opcional):</strong> si la nota es sobre alguien específico:
+                  <ul>
+                    <li>Escribe parte del nombre o celular en la casilla de búsqueda y pulsa <span class="ayuda-btn-sec">🔍 Buscar</span> (o presiona Enter).</li>
+                    <li>En el desplegable que aparece, selecciona al cliente. Su código quedará guardado automáticamente en la casilla gris de <strong>Código de cliente</strong>.</li>
+                    <li>Si te equivocaste o quieres dejar la nota sin cliente, pulsa <span class="ayuda-btn-sec">✕ Quitar</span>.</li>
+                  </ul>
+                </li>
+                <li><strong>Escribir la nota:</strong> redacta tu recordatorio en el cuadro de texto. Puedes resaltar palabras importantes usando:
+                  <ul>
+                    <li><span class="ayuda-btn-sec"><strong>B</strong></span> para poner texto en <strong>negrilla</strong>.</li>
+                    <li><span class="ayuda-btn-sec"><u>S</u></span> para <u>subrayar</u> un texto.</li>
+                    <li>Los <strong>emoticones</strong> (📌, ✅, ⚠️, 💡, 🎯, etc.) para identificar visualmente la prioridad.</li>
+                  </ul>
+                </li>
+                <li>Pulsa <span class="ayuda-btn">Guardar nota</span>.</li>
+              </ol>
+
+              <div class="ayuda-caja ayuda-caja-azul">
+                <div class="ayuda-caja-titulo">Ejemplo práctico: una nota pendiente para Carlos</div>
+                <p>Creas una nota, buscas <em>"Carlos"</em>, lo seleccionas y escribes el pendiente. Así se verá tu tarjeta en el tablero:</p>
+                <div class="ayuda-postit-demo">
+                  <div class="ayuda-postit-chip">👤 CLI-000015 - Carlos Mendoza</div>
+                  <div>📌 Pedir a Carlos la <strong>copia de la licencia</strong> y el <u>certificado laboral</u> antes del viernes para el banco. ⚠️</div>
+                </div>
+              </div>
+
+              <h4 class="ayuda-subtitulo">B. Buscar, editar y archivar notas</h4>
+              <ul class="ayuda-lista">
+                <li><strong>Buscar:</strong> usa la casilla <strong>🔍 Buscar notas...</strong> para filtrar por cualquier palabra de la nota, por el nombre del cliente o por su código.</li>
+                <li><strong>Editar:</strong> pulsa <span class="ayuda-btn-sec">Editar</span> en la tarjeta, corrige lo que necesites y pulsa <span class="ayuda-btn">Guardar cambios</span>.</li>
+                <li><strong>Archivar:</strong> cuando ya terminaste ese pendiente, pulsa <span class="ayuda-btn-sec">Archivar</span> y confirma en el recuadro que aparece en pantalla. La nota desaparecerá de tu tablero para mantenerlo limpio.</li>
+              </ul>
+            </article>
+
+            <!-- ==================================================
+                 SECCIÓN 7: PREGUNTAS FRECUENTES
+                 ================================================== -->
+            <article class="card ayuda-seccion" data-seccion="faq">
+              <h3 class="ayuda-titulo">
+                <span class="ayuda-num">7</span>
+                Preguntas frecuentes y consejos útiles
+              </h3>
+
+              <div class="ayuda-faq-item">
+                <div class="ayuda-faq-q">1. ¿Debo guardar mi trabajo en otro lugar o hacer copias manuales?</div>
+                <p>No. Cada vez que pulsas el botón <strong>Guardar</strong> en un cliente, evento, venta o nota, tu información queda almacenada inmediatamente.</p>
+              </div>
+
+              <div class="ayuda-faq-item">
+                <div class="ayuda-faq-q">2. ¿Qué hago si me equivoqué al escribir un teléfono, una fecha o un valor?</div>
+                <p>No pasa nada. Tanto los clientes como los eventos, ventas y notas tienen un botón <strong>Editar</strong>. Solo ábrelo, corrige el dato y guarda los cambios.</p>
+              </div>
+
+              <div class="ayuda-faq-item">
+                <div class="ayuda-faq-q">3. ¿Cómo sé rápido qué tengo pendiente con un cliente sin abrir su ficha?</div>
+                <p>En la pestaña <strong>Clientes</strong>, cada tarjeta muestra en la parte inferior el <strong>próximo evento agendado</strong> con su fecha y hora, para que tengas claridad de un solo vistazo.</p>
+              </div>
+
+              <div class="ayuda-faq-item">
+                <div class="ayuda-faq-q">4. ¿Por qué no aparece un cliente en los primeros 5 de la lista?</div>
+                <p>Para que la pantalla sea rápida y ordenada, la lista muestra de 5 en 5 empezando por los más recientes. Puedes pulsar <strong>Ver más</strong> o simplemente escribir parte de su nombre o celular en la casilla <strong>Buscar</strong>.</p>
+              </div>
+
+              <div class="ayuda-faq-item">
+                <div class="ayuda-faq-q">5. Si registro una llamada de seguimiento, ¿me avisa aunque no esté mirando el computador?</div>
+                <p>Sí. Siempre que marques <strong>¿Requiere seguimiento? = Sí</strong>, tu calendario enviará un recordatorio por correo electrónico además del aviso normal en tu agenda.</p>
+              </div>
+
+              <div class="ayuda-faq-item">
+                <div class="ayuda-faq-q">6. ¿Para qué sirve el botón "Archivar" en las Notas?</div>
+                <p>Sirve para quitar del tablero los pendientes que ya resolviste y dejar visibles únicamente los que todavía necesitas atender. La información no se pierde.</p>
+              </div>
+
+              <div class="ayuda-caja ayuda-caja-ambar" style="margin-top:16px;">
+                <div class="ayuda-caja-titulo">Resumen del flujo ideal con cada cliente</div>
+                <p>
+                  <strong>1. Registra al cliente</strong> (con su fecha de nacimiento si la tienes) →
+                  <strong>2. Agenda cada llamada o cita</strong> en su historial →
+                  <strong>3. Apunta pendientes rápidos</strong> en Notas →
+                  <strong>4. Registra la venta</strong> al cerrar el negocio →
+                  <strong>5. Envía los saludos por WhatsApp</strong> cuando te lleguen los recordatorios.
+                </p>
+              </div>
+            </article>
+
+          </div>
+
+        </div>
+      `;
+    }
+
+  };
+
+</script>

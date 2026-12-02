@@ -71,9 +71,22 @@
 
 
     /**
+     * Muestra la sección de Ayuda (Manual de Usuario) y marca su pestaña.
+     */
+    irAAyuda() {
+
+      this._activarTab('ayuda');
+
+      NavegacionUI.mostrar('ayuda');
+
+      AyudaUI.mostrar();
+    },
+
+
+    /**
      * Resalta la pestaña activa en el header.
      *
-     * @param {string} seccion 'clientes' | 'ventas' | 'notas'
+     * @param {string} seccion 'clientes' | 'ventas' | 'notas' | 'ayuda'
      */
     _activarTab(seccion) {
 
@@ -85,6 +98,9 @@
 
       const tabNotas =
         document.getElementById('nav-notas');
+
+      const tabAyuda =
+        document.getElementById('nav-ayuda');
 
       if (tabClientes) {
         tabClientes.classList.toggle(
@@ -104,6 +120,13 @@
         tabNotas.classList.toggle(
           'nav-tab-activo',
           seccion === 'notas'
+        );
+      }
+
+      if (tabAyuda) {
+        tabAyuda.classList.toggle(
+          'nav-tab-activo',
+          seccion === 'ayuda'
         );
       }
     }
